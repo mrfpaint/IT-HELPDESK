@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MRF IT Helpdesk</title>
+<meta name="theme-color" content="#DA291C">
+<style>
+  :root{
+    --red:#DA291C; --red-dark:#B31E13; --ink:#17181A; --grey:#6B6E73;
+    --bg:#F4F3F1; --card:#FFFFFF; --line:#E5E3DF;
+    --green:#1E7B3C; --amber:#B0700A; --blue:#1D5FBF;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:16px}
+
+  /* ---------- Header ---------- */
+  header{background:var(--red);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20}
+  header .brand{font-weight:800;font-size:17px;letter-spacing:.3px}
+  header .brand span{font-weight:400;opacity:.9}
+  header .who{font-size:12px;opacity:.9;text-align:right;line-height:1.3}
+  header .who b{display:block;font-size:13px}
+
+  .wrap{max-width:640px;margin:0 auto;padding:14px 14px 90px}
+
+  /* ---------- Login ---------- */
+  .login{max-width:360px;margin:12vh auto 0;padding:0 20px}
+  .login .logo{background:var(--red);color:#fff;font-weight:800;font-size:22px;border-radius:14px;padding:22px;text-align:center;margin-bottom:22px}
+  .login .logo small{display:block;font-weight:400;font-size:13px;opacity:.9;margin-top:4px}
+  .login label{font-size:13px;font-weight:600;color:var(--grey);display:block;margin:14px 0 6px}
+  .login input{width:100%;padding:14px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+  .login input:focus{outline:none;border-color:var(--red)}
+  .btn-primary{width:100%;background:var(--red);color:#fff;border:none;border-radius:10px;padding:15px;font-size:16px;font-weight:700;margin-top:20px}
+  .btn-primary:active{background:var(--red-dark)}
+  .btn-primary:disabled{opacity:.6}
+  .err{color:var(--red);font-size:13px;margin-top:10px;text-align:center;min-height:18px}
+
+  /* ---------- Bottom tabs ---------- */
+  nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+  nav button{flex:1;background:none;border:none;padding:12px 0 10px;font-size:12px;font-weight:600;color:var(--grey)}
+  nav button .ico{display:block;font-size:20px;margin-bottom:2px}
+  nav button.on{color:var(--red)}
+
+  /* ---------- New ticket form ---------- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+  .form-title{font-size:18px;font-weight:800;margin-bottom:2px}
+  .form-sub{font-size:13px;color:var(--grey);margin-bottom:14px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;font-weight:700;color:var(--grey);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px}
+  .field input,.field select,.field textarea{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--red)}
+  .field textarea{resize:vertical;min-height:70px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+  /* Category chips - the fast part */
+  .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  @media(max-width:420px){.chips{grid-template-columns:repeat(2,1fr)}}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:12px 4px;font-size:13px;font-weight:600;color:var(--ink);text-align:center}
+  .chip.on{background:var(--red);border-color:var(--red);color:#fff}
+
+  .prio{display:flex;gap:8px}
+  .prio .chip{flex:1;padding:10px 4px}
+  .chip.p-low.on{background:var(--green);border-color:var(--green)}
+  .chip.p-med.on{background:var(--amber);border-color:var(--amber)}
+  .chip.p-high.on{background:var(--red);border-color:var(--red)}
+
+  /* ---------- Tickets list ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
+  .stat b{display:block;font-size:20px}
+  .stat span{font-size:10.5px;color:var(--grey);font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+  .stat.s-open b{color:var(--red)} .stat.s-prog b{color:var(--amber)} .stat.s-res b{color:var(--green)}
+
+  .filters{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
+  .filters .chip{white-space:nowrap;padding:9px 14px;border-radius:20px;font-size:13px}
+
+  .ticket{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:10px}
+  .ticket .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
+  .ticket .tid{font-weight:800;font-size:13px;color:var(--grey)}
+  .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:12px}
+  .b-open{background:#FCE8E6;color:var(--red)} .b-prog{background:#FBF0DC;color:var(--amber)} .b-res{background:#E3F2E7;color:var(--green)}
+  .ticket .caller{font-weight:700;font-size:15px}
+  .ticket .meta{font-size:12.5px;color:var(--grey);margin-top:3px}
+  .ticket .desc{font-size:13.5px;margin-top:6px;color:#3A3B3E;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .ticket .tat{font-size:12px;font-weight:700;color:var(--green);margin-top:6px}
+
+  .empty{text-align:center;color:var(--grey);padding:40px 20px;font-size:14px}
+
+  /* ---------- Detail sheet ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:none}
+  .overlay.show{display:block}
+  .sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;overflow-y:auto;background:var(--bg);border-radius:18px 18px 0 0;z-index:31;transform:translateY(100%);transition:transform .22s ease;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+  .sheet.show{transform:translateY(0)}
+  .sheet .grab{width:40px;height:4px;background:#D0CECA;border-radius:2px;margin:0 auto 14px}
+  .sheet h2{font-size:17px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+  .kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:13.5px;margin-bottom:12px}
+  .kv .k{color:var(--grey);font-weight:600}
+  .actions{display:flex;gap:8px;margin:12px 0}
+  .actions button{flex:1;border:none;border-radius:10px;padding:13px 6px;font-weight:700;font-size:14px;color:#fff}
+  .a-prog{background:var(--amber)} .a-res{background:var(--green)} .a-reopen{background:var(--blue)}
+  .hist{border-left:2px solid var(--line);padding-left:12px;margin-top:6px}
+  .hist .h{margin-bottom:10px;font-size:13px}
+  .hist .h b{font-size:12px;color:var(--grey);display:block}
+  .comment-row{display:flex;gap:8px;margin-top:10px}
+  .comment-row input{flex:1;padding:11px;border:1.5px solid var(--line);border-radius:10px}
+  .comment-row button{background:var(--ink);color:#fff;border:none;border-radius:10px;padding:0 16px;font-weight:700}
+
+  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:80px;background:var(--ink);color:#fff;padding:11px 20px;border-radius:24px;font-size:14px;font-weight:600;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+  .spin{text-align:center;padding:30px;color:var(--grey)}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="viewLogin" class="login">
+  <div class="logo">MRF IT HELPDESK<small>MRF Vapocure Paints · Internal</small></div>
+  <label>Employee ID</label>
+  <input id="inEmp" placeholder="e.g. IT001" autocomplete="username">
+  <label>PIN</label>
+  <input id="inPin" type="password" inputmode="numeric" placeholder="4-digit PIN" autocomplete="current-password">
+  <button class="btn-primary" id="btnLogin" onclick="doLogin()">Sign in</button>
+  <div class="err" id="loginErr"></div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="viewApp" class="hidden">
+  <header>
+    <div class="brand">MRF <span>IT Helpdesk</span></div>
+    <div class="who"><b id="whoName"></b><span id="whoRole"></span> · <a href="#" onclick="logout();return false" style="color:#fff">Logout</a></div>
+  </header>
+
+  <div class="wrap">
+
+    <!-- ---- NEW TICKET ---- -->
+    <div id="tabNew">
+      <div class="card">
+        <div class="form-title">Log a call</div>
+        <div class="form-sub">Fill this while on the call — takes 30 seconds.</div>
+
+        <div class="field">
+          <label>Category *</label>
+          <div class="chips" id="catChips"></div>
+        </div>
+
+        <div class="field">
+          <label>Caller name *</label>
+          <input id="fCaller" list="callerList" placeholder="Who called?">
+          <datalist id="callerList"></datalist>
+        </div>
+
+        <div class="row2">
+          <div class="field">
+            <label>Location</label>
+            <select id="fLocation">
+              <option>Head Office</option><option>ABKM Plant</option>
+              <option>Gudapakkam Plant</option><option>IGK Plant</option><option>Field / Remote</option><option>Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Device (optional)</label>
+            <input id="fDevice" placeholder="e.g. Laptop LT-042">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Priority</label>
+          <div class="prio">
+            <button class="chip p-low" data-p="Low" onclick="setPrio(this)">Low</button>
+            <button class="chip p-med on" data-p="Medium" onclick="setPrio(this)">Medium</button>
+            <button class="chip p-high" data-p="High" onclick="setPrio(this)">High</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Issue *</label>
+          <textarea id="fDesc" placeholder="One or two lines about the problem"></textarea>
+        </div>
+
+        <button class="btn-primary" id="btnSave" onclick="createTicket()">Save ticket</button>
+        <div class="err" id="newErr"></div>
+      </div>
+    </div>
+
+    <!-- ---- TICKETS LIST ---- -->
+    <div id="tabList" class="hidden">
+      <div class="stats">
+        <div class="stat s-open"><b id="stOpen">–</b><span>Open</span></div>
+        <div class="stat s-prog"><b id="stProg">–</b><span>In Progress</span></div>
+        <div class="stat s-res"><b id="stRes">–</b><span>Resolved</span></div>
+        <div class="stat"><b id="stTat">–</b><span>Avg TAT</span></div>
+      </div>
+      <div class="filters" id="statusFilters">
+        <button class="chip on" data-f="Active" onclick="setFilter(this)">Active</button>
+        <button class="chip" data-f="Open" onclick="setFilter(this)">Open</button>
+        <button class="chip" data-f="In Progress" onclick="setFilter(this)">In Progress</button>
+        <button class="chip" data-f="Resolved" onclick="setFilter(this)">Resolved</button>
+        <button class="chip" data-f="All" onclick="setFilter(this)">All</button>
+      </div>
+      <div id="ticketList"><div class="spin">Loading…</div></div>
+    </div>
+  </div>
+
+  <nav>
+    <button id="navNew" class="on" onclick="showTab('New')"><span class="ico">＋</span>New Ticket</button>
+    <button id="navList" onclick="showTab('List')"><span class="ico">☰</span>Tickets</button>
+  </nav>
+</div>
+
+<!-- ================= DETAIL SHEET ================= -->
+<div class="overlay" id="overlay" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <h2><span id="dTitle"></span><span id="dBadge" class="badge"></span></h2>
+  <div class="kv" id="dInfo"></div>
+  <div class="actions" id="dActions"></div>
+  <div class="card">
+    <div style="font-weight:800;font-size:14px;margin-bottom:10px">History</div>
+    <div class="hist" id="dHist"><div class="spin">Loading…</div></div>
+    <div class="comment-row">
+      <input id="dComment" placeholder="Add a note…">
+      <button onclick="addComment()">Add</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ======================================================
+   CONFIG - change this after you deploy the Worker
+====================================================== */
+const API = 'https://mrf-it-helpdesk-app.jofran81.workers.dev'; // <-- YOUR WORKER URL HERE
+
+const CATEGORIES = ['Hardware','Network','Printer','Email/M365','SAP','VPN','New Device Request','Other'];
+
+/* ---------- state ---------- */
+let user = null, tickets = [], filter = 'Active', currentTicket = null;
+let selectedCat = '', selectedPrio = 'Medium';
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2200); }
+function creds(){ return { 'X-Emp-Id': user.empId, 'X-Pin': user.pin, 'Content-Type':'application/json' }; }
+function fmtTat(h){ h=parseFloat(h); if(isNaN(h))return''; if(h<24)return h.toFixed(1)+' hrs'; return Math.floor(h/24)+'d '+Math.round(h%24)+'h'; }
+function badgeClass(s){ return s==='Open'?'b-open':s==='In Progress'?'b-prog':'b-res'; }
+
+/* ---------- login / session ---------- */
+async function doLogin(){
+  const empId=$('inEmp').value.trim(), pin=$('inPin').value.trim();
+  if(!empId||!pin){ $('loginErr').textContent='Enter your ID and PIN'; return; }
+  $('btnLogin').disabled=true; $('loginErr').textContent='';
+  try{
+    const res=await fetch(API+'/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({empId,pin})});
+    const data=await res.json();
+    if(!data.ok){ $('loginErr').textContent=data.error||'Login failed'; }
+    else{
+      user={...data.user,pin};
+      sessionStorage.setItem('helpdeskUser',JSON.stringify(user));
+      enterApp();
+    }
+  }catch(e){ $('loginErr').textContent='Cannot reach server. Check internet.'; }
+  $('btnLogin').disabled=false;
+}
+function logout(){ sessionStorage.removeItem('helpdeskUser'); location.reload(); }
+function enterApp(){
+  $('viewLogin').classList.add('hidden'); $('viewApp').classList.remove('hidden');
+  $('whoName').textContent=user.name; $('whoRole').textContent=user.role==='admin'?'Admin':'IT Support';
+  buildCatChips(); loadTickets();
+}
+
+/* ---------- new ticket ---------- */
+function buildCatChips(){
+  $('catChips').innerHTML = CATEGORIES.map(c=>`<button class="chip" onclick="setCat(this)" data-c="${c}">${c}</button>`).join('');
+}
+function setCat(el){ document.querySelectorAll('#catChips .chip').forEach(c=>c.classList.remove('on')); el.classList.add('on'); selectedCat=el.dataset.c; }
+function setPrio(el){ document.querySelectorAll('.prio .chip').forEach(c=>c.classList.remove('on')); el.classList.add('on'); selectedPrio=el.dataset.p; }
+
+async function createTicket(){
+  const caller=$('fCaller').value.trim(), desc=$('fDesc').value.trim();
+  if(!selectedCat){ $('newErr').textContent='Pick a category'; return; }
+  if(!caller){ $('newErr').textContent='Enter the caller name'; return; }
+  if(!desc){ $('newErr').textContent='Describe the issue in one line'; return; }
+  $('newErr').textContent=''; $('btnSave').disabled=true; $('btnSave').textContent='Saving…';
+  try{
+    const res=await fetch(API+'/tickets',{method:'POST',headers:creds(),body:JSON.stringify({
+      caller, category:selectedCat, priority:selectedPrio,
+      location:$('fLocation').value, device:$('fDevice').value.trim(), description:desc
+    })});
+    const data=await res.json();
+    if(data.ok){
+      toast('Saved · '+data.ticketId);
+      $('fCaller').value=''; $('fDevice').value=''; $('fDesc').value='';
+      document.querySelectorAll('#catChips .chip').forEach(c=>c.classList.remove('on')); selectedCat='';
+      loadTickets(false);
+    }else{ $('newErr').textContent=data.error||'Could not save'; }
+  }catch(e){ $('newErr').textContent='Network error. Try again.'; }
+  $('btnSave').disabled=false; $('btnSave').textContent='Save ticket';
+}
+
+/* ---------- list ---------- */
+function showTab(t){
+  $('tabNew').classList.toggle('hidden',t!=='New');
+  $('tabList').classList.toggle('hidden',t!=='List');
+  $('navNew').classList.toggle('on',t==='New');
+  $('navList').classList.toggle('on',t==='List');
+  if(t==='List') loadTickets(false);
+}
+function setFilter(el){ document.querySelectorAll('#statusFilters .chip').forEach(c=>c.classList.remove('on')); el.classList.add('on'); filter=el.dataset.f; renderList(); }
+
+async function loadTickets(showSpin=true){
+  if(showSpin) $('ticketList').innerHTML='<div class="spin">Loading…</div>';
+  try{
+    const res=await fetch(API+'/tickets',{headers:creds()});
+    const data=await res.json();
+    if(data.ok){ tickets=data.tickets; renderStats(); renderList(); fillCallers(); }
+  }catch(e){ $('ticketList').innerHTML='<div class="empty">Could not load tickets. Pull to refresh.</div>'; }
+}
+function fillCallers(){
+  const names=[...new Set(tickets.map(t=>t.caller).filter(Boolean))];
+  $('callerList').innerHTML=names.map(n=>`<option value="${n}">`).join('');
+}
+function renderStats(){
+  const open=tickets.filter(t=>t.status==='Open').length;
+  const prog=tickets.filter(t=>t.status==='In Progress').length;
+  const month=new Date().toISOString().slice(0,7);
+  const resM=tickets.filter(t=>t.status==='Resolved'&&(t.resolvedAt||'').startsWith(month));
+  const tats=tickets.filter(t=>t.tat).map(t=>parseFloat(t.tat)).filter(n=>!isNaN(n));
+  const avg=tats.length?tats.reduce((a,b)=>a+b,0)/tats.length:null;
+  $('stOpen').textContent=open; $('stProg').textContent=prog;
+  $('stRes').textContent=resM.length; $('stTat').textContent=avg?fmtTat(avg):'–';
+}
+function renderList(){
+  let list=tickets;
+  if(filter==='Active') list=tickets.filter(t=>t.status!=='Resolved');
+  else if(filter!=='All') list=tickets.filter(t=>t.status===filter);
+  if(!list.length){ $('ticketList').innerHTML='<div class="empty">No tickets here. Nice and quiet 🙂</div>'; return; }
+  $('ticketList').innerHTML=list.map(t=>`
+    <div class="ticket" onclick="openSheet('${t.id}')">
+      <div class="top"><span class="tid">${t.id}</span><span class="badge ${badgeClass(t.status)}">${t.status}</span></div>
+      <div class="caller">${esc(t.caller)}</div>
+      <div class="meta">${esc(t.category)} · ${esc(t.location)} · ${esc(t.priority)} · ${esc(t.createdAt)}</div>
+      <div class="desc">${esc(t.description)}</div>
+      ${t.tat?`<div class="tat">✓ Resolved in ${fmtTat(t.tat)}</div>`:''}
+    </div>`).join('');
+}
+function esc(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- detail sheet ---------- */
+function openSheet(id){
+  currentTicket=tickets.find(t=>t.id===id); if(!currentTicket)return;
+  const t=currentTicket;
+  $('dTitle').textContent=t.id;
+  $('dBadge').textContent=t.status; $('dBadge').className='badge '+badgeClass(t.status);
+  $('dInfo').innerHTML=`
+    <span class="k">Caller</span><span>${esc(t.caller)}</span>
+    <span class="k">Category</span><span>${esc(t.category)}</span>
+    <span class="k">Location</span><span>${esc(t.location)}</span>
+    <span class="k">Priority</span><span>${esc(t.priority)}</span>
+    ${t.device?`<span class="k">Device</span><span>${esc(t.device)}</span>`:''}
+    <span class="k">Logged by</span><span>${esc(t.loggedBy)} · ${esc(t.createdAt)}</span>
+    <span class="k">Issue</span><span>${esc(t.description)}</span>
+    ${t.resolvedAt?`<span class="k">Resolved</span><span>${esc(t.resolvedAt)} (TAT ${fmtTat(t.tat)})</span>`:''}
+    ${t.resolutionNote?`<span class="k">Resolution</span><span>${esc(t.resolutionNote)}</span>`:''}`;
+  const a=$('dActions'); a.innerHTML='';
+  if(t.status==='Open') a.innerHTML=`<button class="a-prog" onclick="changeStatus('In Progress')">Start work</button><button class="a-res" onclick="resolveTicket()">Resolve</button>`;
+  else if(t.status==='In Progress') a.innerHTML=`<button class="a-res" onclick="resolveTicket()">Resolve</button>`;
+  else a.innerHTML=`<button class="a-reopen" onclick="changeStatus('Open')">Reopen</button>`;
+  $('overlay').classList.add('show'); $('sheet').classList.add('show');
+  loadHistory(id);
+}
+function closeSheet(){ $('overlay').classList.remove('show'); $('sheet').classList.remove('show'); }
+
+async function loadHistory(id){
+  $('dHist').innerHTML='<div class="spin">Loading…</div>';
+  try{
+    const res=await fetch(API+'/tickets/history?id='+encodeURIComponent(id),{headers:creds()});
+    const data=await res.json();
+    if(data.ok){
+      $('dHist').innerHTML=data.history.length?data.history.map(h=>`
+        <div class="h"><b>${esc(h.ts)} · ${esc(h.by)}${h.status?' · '+esc(h.status):''}</b>${esc(h.comment)}</div>`).join(''):'<div class="empty">No updates yet</div>';
+    }
+  }catch(e){ $('dHist').innerHTML='<div class="empty">Could not load history</div>'; }
+}
+
+async function changeStatus(status,note){
+  try{
+    const res=await fetch(API+'/tickets/update',{method:'POST',headers:creds(),body:JSON.stringify({ticketId:currentTicket.id,status,resolutionNote:note||''})});
+    const data=await res.json();
+    if(data.ok){ toast(status==='Resolved'?'Resolved ✓':'Updated'); closeSheet(); loadTickets(false); }
+    else toast(data.error||'Failed');
+  }catch(e){ toast('Network error'); }
+}
+function resolveTicket(){
+  const note=prompt('What fixed it? (short resolution note)');
+  if(note===null)return;
+  changeStatus('Resolved',note.trim());
+}
+async function addComment(){
+  const c=$('dComment').value.trim(); if(!c)return;
+  try{
+    const res=await fetch(API+'/tickets/update',{method:'POST',headers:creds(),body:JSON.stringify({ticketId:currentTicket.id,comment:c})});
+    const data=await res.json();
+    if(data.ok){ $('dComment').value=''; loadHistory(currentTicket.id); }
+  }catch(e){ toast('Network error'); }
+}
+
+/* ---------- boot ---------- */
+const saved=sessionStorage.getItem('helpdeskUser');
+if(saved){ user=JSON.parse(saved); enterApp(); }
+$('inPin').addEventListener('keydown',e=>{ if(e.key==='Enter')doLogin(); });
+</script>
+</body>
+</html>
