@@ -156,13 +156,90 @@
           <div class="field">
             <label>Location</label>
             <select id="fLocation">
-              <option>Head Office</option><option>ABKM Plant</option>
-              <option>Gudapakkam Plant</option><option>IGK Plant</option><option>Field / Remote</option><option>Other</option>
+              <option>HO · Chennai</option>
+              <optgroup label="Hubs">
+                <option>Hub · Kancheepuram</option>
+                <option>Hub · Bhiwandi</option>
+                <option>Hub · Jhajjar</option>
+              </optgroup>
+              <optgroup label="Plants">
+                <option>Plant · Anambakkam</option>
+                <option>Plant · Irungattukotai</option>
+                <option>Plant · R&amp;D Center Tiruvallur</option>
+              </optgroup>
+              <optgroup label="North I">
+                <option>North I · New Delhi RSO</option>
+                <option>North I · Kanpur SO</option>
+                <option>North I · Faridabad SO</option>
+              </optgroup>
+              <optgroup label="North II">
+                <option>North II · Ghaziabad RSO</option>
+                <option>North II · Jaipur SO</option>
+                <option>North II · Ambala SO</option>
+                <option>North II · Ludhiana SO</option>
+                <option>North II · Zirakpur SO</option>
+                <option>North II · Jodhpur SO</option>
+              </optgroup>
+              <optgroup label="East">
+                <option>East · Kolkata RSO</option>
+                <option>East · Guwahati SO</option>
+                <option>East · Patna SO</option>
+                <option>East · Ranchi SO</option>
+                <option>East · Odisha SO</option>
+              </optgroup>
+              <optgroup label="West I">
+                <option>West I · Mumbai RSO</option>
+                <option>West I · Pune SO</option>
+              </optgroup>
+              <optgroup label="West II">
+                <option>West II · Ahmedabad RSO</option>
+                <option>West II · Rajkot SO</option>
+                <option>West II · Surat SO</option>
+              </optgroup>
+              <optgroup label="West III">
+                <option>West III · Indore SO</option>
+                <option>West III · Jabalpur SO</option>
+                <option>West III · Raipur SO</option>
+              </optgroup>
+              <optgroup label="South I">
+                <option>South I · Chennai RSO</option>
+                <option>South I · Coimbatore SO</option>
+                <option>South I · Chennai SO</option>
+                <option>South I · Villupuram SO</option>
+              </optgroup>
+              <optgroup label="South II">
+                <option>South II · Cochin RSO</option>
+                <option>South II · Calicut SO</option>
+                <option>South II · Trivandrum SO</option>
+                <option>South II · Kottayam SO</option>
+                <option>South II · Kannur SO</option>
+                <option>South II · Thrissur SO</option>
+              </optgroup>
+              <optgroup label="South III">
+                <option>South III · Bangalore RSO</option>
+                <option>South III · Mysuru SO</option>
+                <option>South III · Hubballi SO</option>
+              </optgroup>
+              <optgroup label="South IV">
+                <option>South IV · Hyderabad RSO</option>
+                <option>South IV · Vijayawada SO</option>
+                <option>South IV · Tirupati SO</option>
+              </optgroup>
+              <optgroup label="South V">
+                <option>South V · Madurai RSO</option>
+                <option>South V · Trichy SO</option>
+                <option>South V · Tirunelveli SO</option>
+              </optgroup>
+              <optgroup label="Other">
+                <option>Field / Remote</option>
+                <option>Other</option>
+              </optgroup>
             </select>
           </div>
           <div class="field">
             <label>Device (optional)</label>
-            <input id="fDevice" placeholder="e.g. Laptop LT-042">
+            <input id="fDevice" list="assetList" placeholder="Type to search assets…">
+            <datalist id="assetList"></datalist>
           </div>
         </div>
 
@@ -238,7 +315,7 @@ const API = 'https://mrf-it-helpdesk-app.jofran81.workers.dev'; // <-- YOUR WORK
 const CATEGORIES = ['Hardware','Network','Printer','Email/M365','SAP','VPN','New Device Request','Other'];
 
 /* ---------- state ---------- */
-let user = null, tickets = [], filter = 'Active', currentTicket = null;
+let user = null, tickets = [], assets = [], filter = 'Active', currentTicket = null;
 let selectedCat = '', selectedPrio = 'Medium';
 
 /* ---------- helpers ---------- */
@@ -269,7 +346,29 @@ function logout(){ sessionStorage.removeItem('helpdeskUser'); location.reload();
 function enterApp(){
   $('viewLogin').classList.add('hidden'); $('viewApp').classList.remove('hidden');
   $('whoName').textContent=user.name; $('whoRole').textContent=user.role==='admin'?'Admin':'IT Support';
-  buildCatChips(); loadTickets();
+  buildCatChips(); loadTickets(); loadAssets();
+}
+
+/* ---------- assets ---------- */
+async function loadAssets(){
+  try{
+    const res=await fetch(API+'/assets',{headers:creds()});
+    const data=await res.json();
+    if(data.ok){ assets=data.assets; fillAssetList(); }
+  }catch(e){ /* assets are optional - app still works without them */ }
+}
+function fillAssetList(){
+  // match by region: "South IV · Hyderabad RSO" and "South IV · Regional Sales Office" both start with "South IV"
+  const region=$('fLocation').value.split('·')[0].trim().toLowerCase();
+  const sorted=[...assets].sort((a,b)=>{
+    const ar=(a.location||'').split('·')[0].trim().toLowerCase()===region;
+    const br=(b.location||'').split('·')[0].trim().toLowerCase()===region;
+    return br-ar;
+  });
+  $('assetList').innerHTML=sorted.map(a=>{
+    const label=[a.type,a.model,a.assignedTo?'→ '+a.assignedTo:'',a.location].filter(Boolean).join(' · ');
+    return `<option value="${esc(a.id)}">${esc(label)}</option>`;
+  }).join('');
 }
 
 /* ---------- new ticket ---------- */
@@ -412,6 +511,7 @@ async function addComment(){
 const saved=sessionStorage.getItem('helpdeskUser');
 if(saved){ user=JSON.parse(saved); enterApp(); }
 $('inPin').addEventListener('keydown',e=>{ if(e.key==='Enter')doLogin(); });
+$('fLocation').addEventListener('change',fillAssetList);
 </script>
 </body>
 </html>
